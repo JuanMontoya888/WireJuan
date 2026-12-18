@@ -1,0 +1,41 @@
+# Build directories
+build/
+build-*/
+output/
+
+# CMake generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+compile_commands.json
+install_manifest.txt
+
+# IDE & user-specific files
+*.user
+*.user.*
+.vscode/
+.vs/
+.idea/
+.qtcreator/
+.qtc_clangd/
+
+# Logs & temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+
+# Compiled binaries & artifacts (Windows)
+*.exe
+*.dll
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+*.d
+
+# Captured packet exports
+captured_packets_*.csv
+all_packets_saved_*.csv
