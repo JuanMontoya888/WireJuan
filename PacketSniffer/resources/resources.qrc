@@ -3,4 +3,7 @@
 <qresource prefix="/iconos">
     <file>wirejuan1.ico</file>
 </qresource>
+<qresource prefix="/styles">
+    <file>styles.qss</file>
+</qresource>
 </RCC>
