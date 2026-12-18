@@ -3,6 +3,7 @@ cmake_minimum_required(VERSION 3.16)
 project(PacketSniffer VERSION 0.1 LANGUAGES CXX)
 
 set(CMAKE_AUTOUIC ON)
+set(CMAKE_AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/ui")
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
@@ -12,23 +13,25 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Network)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Network)
 
-# Ruta a los archivos de encabezado de Npcap
-include_directories(${CMAKE_SOURCE_DIR}/Libraries/npcap-sdk-1.13/Include)
-
-# Ruta a las bibliotecas de Npcap (ajusta dependiendo de la arquitectura: x86 o x64)
-set(PCAP_LIBS
-    ${CMAKE_SOURCE_DIR}/Libraries/npcap-sdk-1.13/Lib/x64/wpcap.lib
-    ${CMAKE_SOURCE_DIR}/Libraries/npcap-sdk-1.13/Lib/x64/Packet.lib
-)
+# Ruta a las bibliotecas de Npcap (soporta .lib para MSVC y lib*.a para MinGW)
+set(NPCAP_LIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Libraries/npcap-sdk-1.13/Lib/x64")
+find_library(WPCAP_LIB NAMES wpcap libwpcap PATHS "${NPCAP_LIB_DIR}" NO_DEFAULT_PATH REQUIRED)
+find_library(PACKET_LIB NAMES Packet libPacket PATHS "${NPCAP_LIB_DIR}" NO_DEFAULT_PATH REQUIRED)
+set(PCAP_LIBS ${WPCAP_LIB} ${PACKET_LIB})
 
 # Archivos fuente
 set(PROJECT_SOURCES
-    main.cpp
-    resources.hpp
-    capture_packets.h capture_packets.cpp
-    packet.h packet.cpp
-    packets_window.h packets_window.cpp packets_window.ui
-    print_packets.h print_packets.cpp
+    src/main.cpp
+    src/packet.cpp
+    src/packet_capture_worker.cpp
+    src/packet_table_model.cpp
+    src/packets_window.cpp
+    include/packet.h
+    include/packet_capture_worker.h
+    include/packet_table_model.h
+    include/packets_window.h
+    ui/packets_window.ui
+    resources/resources.qrc
 )
 
 
@@ -36,12 +39,6 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
     qt_add_executable(PacketSniffer
         MANUAL_FINALIZATION
         ${PROJECT_SOURCES}
-        resources.hpp
-        capture_packets.h capture_packets.cpp
-        packet.h packet.cpp
-        packets_window.h packets_window.cpp packets_window.ui
-        print_packets.h print_packets.cpp
-        resources.qrc
     )
 else()
     if(ANDROID)
@@ -55,8 +52,17 @@ else()
     endif()
 endif()
 
+# Rutas a los encabezados del proyecto y de Npcap
+target_include_directories(PacketSniffer PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/Libraries/npcap-sdk-1.13/Include
+)
+
 # Enlazar con la librería Npcap y Qt
 target_link_libraries(PacketSniffer PRIVATE ${PCAP_LIBS} Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Network)
+if(WIN32)
+    target_link_libraries(PacketSniffer PRIVATE ws2_32)
+endif()
 
 # Propiedades adicionales para macOS/Windows
 if(${QT_VERSION} VERSION_LESS 6.1.0)
